@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Five Crowns · Arun J</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/config.js"></script>
+  <script src="js/main.js" defer></script>
+  <style>
+    main { max-width: 640px; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .stack { display: grid; gap: .6rem; }
+    .big { width: 100%; min-height: 52px; font-weight: 600; }
+    button.btn:disabled { opacity: .45; cursor: default; }
+    .back { display: inline-block; margin-bottom: .5rem; text-decoration: none; }
+
+    /* setup */
+    .name-row { display: flex; gap: .5rem; align-items: center; }
+    .name-row input { min-height: 48px; }
+    .name-row .icon-btn { flex: none; width: 48px; height: 48px; }
+    .name-row .deal { opacity: .3; }
+    .name-row .deal.on { opacity: 1; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
+
+    /* round banner */
+    .round { text-align: center; margin-bottom: .75rem; }
+    .round .wild { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+    .pips { display: flex; gap: 4px; margin-top: .6rem; }
+    .pips span { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); }
+    .pips .done { background: var(--accent); border-color: var(--accent); }
+    .pips .now { background: var(--warn); border-color: var(--warn); }
+
+    /* player rows */
+    .player {
+      display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 64px; text-align: left;
+      font: inherit; color: inherit; cursor: pointer; padding: .5rem .75rem;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .player.lead { border-color: var(--warn); }
+    .player .rank { width: 1.6rem; text-align: center; color: var(--muted); flex: none; }
+    .player .who { flex: 1; min-width: 0; }
+    .player .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .player .total { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .chip {
+      flex: none; min-width: 4.2rem; padding: .35rem .5rem; border-radius: 10px; text-align: center; font-weight: 600;
+      border: 1px dashed var(--accent); color: var(--accent);
+    }
+    .chip.set { border-style: solid; border-color: var(--border); color: var(--text); background: var(--surface-2); }
+
+    .action-bar { position: sticky; bottom: 0; background: var(--bg); padding: .6rem 0 calc(.6rem + env(safe-area-inset-bottom)); z-index: 5; }
+
+    /* score table: fixed layout so 7 players fit a phone */
+    .scores { table-layout: fixed; font-variant-numeric: tabular-nums; }
+    .scores th, .scores td { padding: 0; text-align: center; vertical-align: middle; }
+    .scores th { text-transform: none; letter-spacing: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .8rem; padding: .3rem 1px; }
+    .scores th:first-child { width: 2.4rem; }
+    .scores td button { width: 100%; min-height: 36px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+    .scores tr.now { background: var(--surface-2); }
+    .scores tfoot td { font-weight: 700; padding: .5rem 0; border-bottom: 0; }
+
+    /* score entry sheet */
+    dialog {
+      width: min(100%, 440px); max-width: 100%; max-height: 94dvh; overflow: auto; color: var(--text);
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 1rem;
+    }
+    dialog::backdrop { background: rgba(0,0,0,.55); }
+    @media (max-width: 600px) {
+      dialog { margin: auto auto 0; border-radius: 18px 18px 0 0; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+    }
+    .sheet-head { display: flex; justify-content: space-between; align-items: start; gap: .5rem; min-height: 64px; }
+    .sheet-head .who { max-width: 45%; overflow-wrap: anywhere; }
+    .hand { flex: 1; display: flex; flex-wrap: wrap; gap: 3px; align-content: flex-start; min-width: 0; }
+    .hand span {
+      min-width: 22px; height: 30px; padding: 0 2px; display: grid; place-items: center; border-radius: 4px;
+      background: #fbfbf7; color: #1b2a4a; border: 1px solid #9aa6b8; font-size: .85rem; font-weight: 700;
+    }
+    .hand .special { border: 2px solid var(--warn); }
+    #score {
+      width: 100%; text-align: center; font: 800 2.4rem/1.2 system-ui, sans-serif; color: var(--text);
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; margin: .25rem 0 .6rem; padding: .2rem;
+    }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; margin-bottom: .6rem; }
+    .keys button { min-height: 48px; font-weight: 700; font-size: 1.1rem; padding: 0; }
+    .keys button small { display: block; font-weight: 400; font-size: .7rem; color: var(--muted); line-height: 1; }
+    .keys .special { border-color: var(--warn); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .5rem; }
+    .two button { min-height: 44px; }
+  </style>
+</head>
+<body class="fh">
+<main>
+  <a class="back small" href="tools.html">‹ Tools</a>
+  <h1>👑 Five Crowns</h1>
+  <div id="app"></div>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheetName">
+  <div class="sheet-head">
+    <div class="who"><h2 id="sheetName" style="margin:0"></h2><p class="muted small" id="sheetInfo" style="margin:0"></p></div>
+    <div class="hand" id="hand" aria-live="polite" aria-label="Cards entered"></div>
+    <button class="icon-btn" id="closeBtn" aria-label="Close">✕</button>
+  </div>
+  <input id="score" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="Score" placeholder="0">
+  <p class="muted small" style="text-align:center">Tap the cards left in hand, or tap the number to type it.</p>
+  <div class="keys" id="keys"></div>
+  <div class="two">
+    <button class="btn" id="undoBtn">↶ Undo</button>
+    <button class="btn" id="outBtn">🏁 Went out (0)</button>
+  </div>
+  <button class="btn primary big" id="saveBtn">Save</button>
+</dialog>
+
+<script>
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ROUNDS = 11, MIN = 2, MAX = 7, KEY = "fiveCrowns";
+  const RANKS = { 11: "J", 12: "Q", 13: "K" };
+  const rank = v => RANKS[v] || String(v);
+  const cards = r => r + 3; // round 0 deals 3 cards, and that rank is wild
+
+  const app = document.getElementById("app");
+  const sheet = document.getElementById("sheet");
+  const input = document.getElementById("score");
+
+  let state = load();
+  let edit = null, history = [], picks = [];
+
+  function fresh(names = ["", ""]) { return { playing: false, names, firstDealer: 0, round: 0, done: false, scores: [] }; }
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.names) && Array.isArray(s.scores)) return s;
+    } catch (e) {}
+    return fresh();
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+  const total = p => state.scores.reduce((sum, row) => sum + (row[p] ?? 0), 0);
+  const dealer = () => (state.firstDealer + state.round) % state.names.length;
+  // Lowest total ranks first; ties share a rank.
+  const place = p => 1 + state.names.filter((_, i) => total(i) < total(p)).length;
+
+  function render() {
+    save();
+    state.playing ? renderGame() : renderSetup();
+  }
+
+  function renderSetup() {
+    const n = state.names.length;
+    app.innerHTML = `
+      <p class="muted">Add ${MIN}–${MAX} players in seating order. Tap 🃏 to choose who deals first.</p>
+      <div class="stack">
+        ${state.names.map((name, i) => `
+          <div class="name-row">
+            <button class="icon-btn deal ${i === state.firstDealer ? "on" : ""}" data-deal="${i}" aria-label="Player ${i + 1} deals first" aria-pressed="${i === state.firstDealer}">🃏</button>
+            <input type="text" data-name="${i}" value="${esc(name)}" placeholder="Player ${i + 1}" maxlength="14" autocapitalize="words" autocomplete="off">
+            ${n > MIN ? `<button class="icon-btn" data-remove="${i}" aria-label="Remove player ${i + 1}">✕</button>` : ""}
+          </div>`).join("")}
+        <button class="btn big" data-act="add" ${n >= MAX ? "disabled" : ""}>＋ Add player (${n}/${MAX})</button>
+        <button class="btn primary big" data-act="start">Start game</button>
+      </div>`;
+  }
+
+  function renderGame() {
+    const r = state.round, c = cards(r);
+    const row = state.scores[r];
+    const ready = row.every(v => v !== null);
+    const best = Math.min(...state.names.map((_, i) => total(i)));
+    const anyScore = state.scores.some(x => x.some(v => v !== null));
+    const winners = state.names.filter((_, i) => total(i) === best);
+
+    // Final standings are sorted; during play rows stay in seating order so they don't jump around.
+    const order = state.names.map((_, i) => i);
+    if (state.done) order.sort((a, b) => total(a) - total(b));
+
+    const banner = state.done
+      ? `<div class="card round"><div class="wild">🏆 ${esc(winners.join(" & "))}</div>
+           <div class="muted">${winners.length > 1 ? "tie" : "wins"} with ${best} points</div></div>`
+      : `<div class="card round">
+           <div class="muted small">Round ${r + 1} of ${ROUNDS} · deal ${c} cards</div>
+           <div class="wild">${rank(c)}s are wild</div>
+           <div class="muted small">${esc(state.names[dealer()])} deals · ${esc(state.names[(dealer() + 1) % state.names.length])} starts</div>
+           <div class="pips" aria-hidden="true">${state.scores.map((_, i) => `<span class="${i < r ? "done" : i === r ? "now" : ""}"></span>`).join("")}</div>
+         </div>`;
+
+    const players = order.map(i => {
+      const lead = anyScore && total(i) === best;
+      const v = row[i];
+      return `<button class="player ${lead ? "lead" : ""}" ${state.done ? "disabled" : `data-score="${r},${i}"`}>
+        <span class="rank">${lead ? "👑" : anyScore ? place(i) : "–"}</span>
+        <span class="who"><b>${esc(state.names[i])}</b>${!state.done && i === dealer() ? '<span class="muted small">Dealer</span>' : ""}</span>
+        <span class="total">${total(i)}</span>
+        ${state.done ? "" : `<span class="chip ${v !== null ? "set" : ""}">${v === null ? "＋" : v === 0 ? "🏁 0" : "+" + v}</span>`}
+      </button>`;
+    }).join("");
+
+    const table = `<div class="card" style="padding:.6rem;margin-top:1rem">
+      <table class="scores">
+        <thead><tr><th>Wild</th>${state.names.map(n => `<th title="${esc(n)}">${esc(n)}</th>`).join("")}</tr></thead>
+        <tbody>${state.scores.map((x, ri) => `
+          <tr class="${ri === r && !state.done ? "now" : ""}"><th>${rank(cards(ri))}</th>${x.map((v, pi) =>
+            `<td>${ri <= r ? `<button data-score="${ri},${pi}" aria-label="${esc(state.names[pi])}, round ${ri + 1}">${v ?? "·"}</button>` : ""}</td>`).join("")}</tr>`).join("")}
+        </tbody>
+        <tfoot><tr><td>Σ</td>${state.names.map((_, i) => `<td>${total(i)}</td>`).join("")}</tr></tfoot>
+      </table>
+      <p class="muted small" style="margin:.5rem 0 0;text-align:center">Tap any score to fix it. Lowest total wins.</p>
+    </div>`;
+
+    const action = state.done
+      ? `<button class="btn primary big" data-act="again">Play again (same players)</button>`
+      : `<button class="btn primary big" data-act="next" ${ready ? "" : "disabled"}>${
+          !ready ? `${row.filter(v => v === null).length} score(s) to enter` : r === ROUNDS - 1 ? "Finish game 🏆" : "Next round ›"}</button>`;
+
+    app.innerHTML = `${banner}
+      <div class="stack">${players}</div>
+      <div class="action-bar">${action}</div>
+      ${table}
+      <div class="two" style="margin-top:1rem">
+        <button class="btn" data-act="back" ${r === 0 && !state.done ? "disabled" : ""}>‹ Previous round</button>
+        <button class="btn" data-act="quit">New game</button>
+      </div>`;
+  }
+
+  function start(names) {
+    state.names = names;
+    state.playing = true; state.done = false; state.round = 0;
+    state.scores = Array.from({ length: ROUNDS }, () => names.map(() => null));
+    state.hands = {}; // cards tapped for each score, keyed "round,player"
+  }
+
+  app.addEventListener("input", e => {
+    if (e.target.dataset.name === undefined) return;
+    state.names[+e.target.dataset.name] = e.target.value;
+    save();
+  });
+
+  app.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.score) return openSheet(...d.score.split(",").map(Number));
+    if (d.deal) state.firstDealer = +d.deal;
+    else if (d.remove) {
+      const i = +d.remove;
+      state.names.splice(i, 1);
+      if (state.firstDealer > i) state.firstDealer--;
+      if (state.firstDealer >= state.names.length) state.firstDealer = 0;
+    }
+    else if (d.act === "add") state.names.push("");
+    else if (d.act === "start") start(state.names.map((n, i) => n.trim() || `Player ${i + 1}`));
+    else if (d.act === "next") {
+      if (state.round === ROUNDS - 1) state.done = true; else state.round++;
+      window.scrollTo(0, 0);
+    }
+    else if (d.act === "back") {
+      if (state.done) state.done = false; else state.round--;
+    }
+    else if (d.act === "again") {
+      state.firstDealer = (state.firstDealer + 1) % state.names.length;
+      start(state.names);
+      window.scrollTo(0, 0);
+    }
+    else if (d.act === "quit") {
+      if (!state.done && !confirm("End this game? Its scores will be cleared.")) return;
+      state = { ...fresh(state.names), firstDealer: state.firstDealer };
+    }
+    render();
+  });
+
+  /* ---- score entry sheet ---- */
+  function openSheet(r, p) {
+    edit = { r, p }; history = [];
+    const wild = cards(r);
+    document.getElementById("sheetName").textContent = state.names[p];
+    document.getElementById("sheetInfo").textContent = `Round ${r + 1} · ${rank(wild)}s wild`;
+    input.value = state.scores[r][p] ?? "";
+    picks = [...(state.hands?.[`${r},${p}`] ?? [])];
+    showHand();
+
+    const key = (label, value, note, cls = "") =>
+      `<button class="btn ${cls}" data-add="${value}">${label}<small>${note}</small></button>`;
+    const faces = [];
+    // Every rank keeps the same spot all game; only the highlight and value of the wild one change.
+    for (let v = 3; v <= 13; v++) faces.push(v === wild ? key(`${rank(v)} wild`, 20, "+20", "special") : key(rank(v), v, "+" + v));
+    document.getElementById("keys").innerHTML = faces.join("") + key("Joker", 50, "+50", "special");
+    sheet.showModal();
+  }
+
+  const clean = v => String(v).replace(/\D/g, "").slice(0, 3);
+  function commit(value) {
+    state.scores[edit.r][edit.p] = value;
+    (state.hands ??= {})[`${edit.r},${edit.p}`] = value ? picks : [];
+    sheet.close();
+    render();
+  }
+
+  // Any part of the score that was typed rather than tapped shows as one leading card.
+  function showHand() {
+    const typed = Number(input.value) - picks.reduce((sum, c) => sum + c.value, 0);
+    const list = picks.length && typed > 0 ? [{ label: typed, value: typed }, ...picks] : picks;
+    document.getElementById("hand").innerHTML = list.map(c =>
+      `<span class="${c.special ? "special" : ""}">${c.label}</span>`).join("");
+  }
+  const remember = () => history.push({ value: input.value, picks: [...picks] });
+
+  document.getElementById("keys").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    remember();
+    const value = Number(b.dataset.add);
+    const label = b.firstChild.textContent.replace(" wild", "").replace("Joker", "\u2605");
+    picks.push({ label, value, special: b.classList.contains("special") });
+    input.value = clean(Number(input.value) + value);
+    showHand();
+  });
+  input.addEventListener("focus", () => { remember(); input.select(); });
+  // Typing replaces the total, so the tapped cards no longer apply.
+  input.addEventListener("input", () => { input.value = clean(input.value); picks = []; showHand(); });
+  input.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("saveBtn").click(); });
+  document.getElementById("undoBtn").onclick = () => {
+    if (!history.length) return;
+    ({ value: input.value, picks } = history.pop());
+    showHand();
+  };
+  document.getElementById("outBtn").onclick = () => commit(0);
+  // Saving an empty box leaves the score unentered, so an accidental Save can't record a 0.
+  document.getElementById("saveBtn").onclick = () => commit(input.value === "" ? null : Number(input.value));
+  document.getElementById("closeBtn").onclick = () => sheet.close();
+  sheet.addEventListener("click", e => { if (e.target === sheet && e.offsetY < 0) sheet.close(); });
+
+  render();
+</script>
+</body>
+</html>
