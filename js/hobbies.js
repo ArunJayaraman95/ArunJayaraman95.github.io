@@ -27,7 +27,7 @@ const HOBBY_MAP = [
   },
   {
     name: "Skills & Tinkering", emoji: "🛠️", color: "#eaa21b",
-    hobbies: [["💻", "Coding"], ["🖨️", "3D Printing"], ["🤹", "Juggling"], ["🎪", "Unicycle"]],
+    hobbies: [["💻", "Coding"], ["🖨️", "3D Printing"], ["🤹", "Juggling"], ["🎪", "Unicycle"], ["🪄", "Magic"]],
   },
   {
     name: "Entertainment", emoji: "🎮", color: "#5b8cff",

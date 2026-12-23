@@ -7,6 +7,7 @@
     ["hobbies.html", "Hobbies"],
     ["anime.html", "Anime"],
     ["favorites.html", "Favorites"],
+    ["tools.html", "Tools"],
     ["faq.html", "FAQ"],
   ];
   const here = location.pathname.split("/").pop() || "index.html";
