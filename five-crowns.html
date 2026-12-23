@@ -36,7 +36,7 @@
       font: inherit; color: inherit; cursor: pointer; padding: .5rem .75rem;
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     }
-    .player.lead { border-color: var(--warn); }
+    .player.leader { border-color: var(--warn); }
     .player .rank { width: 1.6rem; text-align: center; color: var(--muted); flex: none; }
     .player .who { flex: 1; min-width: 0; }
     .player .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -186,7 +186,7 @@
     const players = order.map(i => {
       const lead = anyScore && total(i) === best;
       const v = row[i];
-      return `<button class="player ${lead ? "lead" : ""}" ${state.done ? "disabled" : `data-score="${r},${i}"`}>
+      return `<button class="player ${lead ? "leader" : ""}" ${state.done ? "disabled" : `data-score="${r},${i}"`}>
         <span class="rank">${lead ? "👑" : anyScore ? place(i) : "–"}</span>
         <span class="who"><b>${esc(state.names[i])}</b>${!state.done && i === dealer() ? '<span class="muted small">Dealer</span>' : ""}</span>
         <span class="total">${total(i)}</span>
